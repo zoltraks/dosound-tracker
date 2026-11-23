@@ -23,6 +23,8 @@ interface UseModalManagerOptions {
   setMidiLoadError: (value: string) => void;
   midiCopySummary: string;
   setMidiCopySummary: (value: string) => void;
+  sequencerError: string;
+  setSequencerError: (value: string) => void;
   isAboutOpen: boolean;
   setIsAboutOpen: (value: boolean) => void;
   isChangelogOpen: boolean;
@@ -93,6 +95,8 @@ export function useModalManager(options: UseModalManagerOptions): void {
     setMidiLoadError,
     midiCopySummary,
     setMidiCopySummary,
+    sequencerError,
+    setSequencerError,
     isAboutOpen,
     setIsAboutOpen,
     isChangelogOpen,
@@ -153,6 +157,7 @@ export function useModalManager(options: UseModalManagerOptions): void {
         !!instrumentOperationSummary ||
         !!midiLoadError ||
         !!midiCopySummary ||
+        !!sequencerError ||
         isAboutOpen ||
         isChangelogOpen ||
         isManualOpen ||
@@ -277,6 +282,10 @@ export function useModalManager(options: UseModalManagerOptions): void {
           setMidiCopySummary('');
           return;
         }
+        if (sequencerError) {
+          setSequencerError('');
+          return;
+        }
         if (isAboutOpen) {
           setIsAboutOpen(false);
           return;
@@ -344,6 +353,10 @@ export function useModalManager(options: UseModalManagerOptions): void {
         }
         if (midiCopySummary) {
           setMidiCopySummary('');
+          return;
+        }
+        if (sequencerError) {
+          setSequencerError('');
           return;
         }
         if (isDebugInfoOpen) {
@@ -433,6 +446,8 @@ export function useModalManager(options: UseModalManagerOptions): void {
     setMidiLoadError,
     midiCopySummary,
     setMidiCopySummary,
+    sequencerError,
+    setSequencerError,
     isAboutOpen,
     setIsAboutOpen,
     isChangelogOpen,

@@ -623,6 +623,7 @@ settings:
     textScale: '100' # '100', '125', or '150'
     trackBackground: true # per-track row backgrounds
     startupTone: true # startup test tone
+    visibleTracks: 3 # 3 or 6
   editor:
     restoreCursor: true # restore the editor cursor on reload
     restoreView: true # restore the open view on reload
@@ -630,6 +631,9 @@ settings:
     confirmPaste: false # confirm before fragment pastes overwrite data
   sound:
     engine: 'internal' # 'internal' or 'ayumi'
+    mono: false # centre all channels
+    crosstalk: 0 # 0-100 percent stereo crossfeed
+    volume: 100 # 0-100 percent master gain
 ```
 
 Loader rules (from `parseSettingsFromYaml`):

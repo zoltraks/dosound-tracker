@@ -3,6 +3,7 @@ import {
   loadSettings,
   normalizeSettings,
   readFlag,
+  readPercent,
   writeSettingKeys,
 } from '../../../src/utils/settings/settingsState.ts';
 import { DEFAULT_SETTINGS } from '../../../src/types/settings.ts';
@@ -27,6 +28,7 @@ describe('settingsState', () => {
     localStorage.setItem(StorageKeys.RESTORE_VIEW, 'off');
     localStorage.setItem(StorageKeys.PASTE_CONFIRM, 'on');
     localStorage.setItem(StorageKeys.SOUND_ENGINE, 'ayumi');
+    localStorage.setItem(StorageKeys.VOLUME, '60');
 
     const settings = loadSettings();
     try {
@@ -44,7 +46,7 @@ describe('settingsState', () => {
           pasteTrackMode: 'overwriteAll',
           confirmPaste: true,
         },
-        sound: { engine: 'ayumi', mono: false, crosstalk: 0 },
+        sound: { engine: 'ayumi', mono: false, crosstalk: 0, volume: 60 },
       });
     } catch (error) {
       console.log('loaded settings:', settings);
@@ -97,7 +99,7 @@ describe('settingsState', () => {
         pasteTrackMode: 'replace',
         confirmPaste: false,
       },
-      sound: { engine: 'ayumi', mono: false, crosstalk: 0 },
+      sound: { engine: 'ayumi', mono: false, crosstalk: 0, volume: 100 },
     });
     try {
       expect(localStorage.getItem(StorageKeys.STARTUP_TONE)).toBe('off');
@@ -139,7 +141,7 @@ describe('settingsState', () => {
         pasteTrackMode: 'overwriteEmpty' as const,
         confirmPaste: true,
       },
-      sound: { engine: 'ayumi' as const, mono: false, crosstalk: 0 },
+      sound: { engine: 'ayumi' as const, mono: false, crosstalk: 0, volume: 100 },
     };
     const normalized = normalizeSettings(
       {
@@ -164,6 +166,27 @@ describe('settingsState', () => {
 
     const fractional = normalizeSettings({ sound: { crosstalk: 42.6 } });
     expect(fractional.sound.crosstalk).toBe(43);
+  });
+
+  it('normalizeSettings clamps volume into 0-100 and defaults when absent', () => {
+    expect(normalizeSettings({ sound: { volume: 250 } }).sound.volume).toBe(100);
+    expect(normalizeSettings({ sound: { volume: -5 } }).sound.volume).toBe(0);
+    expect(normalizeSettings({ sound: { volume: 42.6 } }).sound.volume).toBe(43);
+    expect(normalizeSettings({ sound: {} }).sound.volume).toBe(DEFAULT_SETTINGS.sound.volume);
+  });
+
+  it('readPercent reads a 0-100 integer and falls back on absent or corrupt values', () => {
+    expect(readPercent(StorageKeys.VOLUME, 100)).toBe(100);
+    localStorage.setItem(StorageKeys.VOLUME, '60');
+    expect(readPercent(StorageKeys.VOLUME, 100)).toBe(60);
+    localStorage.setItem(StorageKeys.VOLUME, '140');
+    expect(readPercent(StorageKeys.VOLUME, 100)).toBe(100);
+    localStorage.setItem(StorageKeys.VOLUME, '-5');
+    expect(readPercent(StorageKeys.VOLUME, 100)).toBe(0);
+    localStorage.setItem(StorageKeys.VOLUME, 'bogus');
+    expect(readPercent(StorageKeys.VOLUME, 100)).toBe(100);
+    localStorage.setItem(StorageKeys.VOLUME, '');
+    expect(readPercent(StorageKeys.VOLUME, 100)).toBe(100);
   });
 
   it('normalizeSettings handles non-object input', () => {

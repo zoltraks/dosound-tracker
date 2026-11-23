@@ -132,6 +132,8 @@ export function useAppModals({
     setMidiLoadError,
     midiCopySummary,
     setMidiCopySummary,
+    sequencerError: information.sequencerError,
+    setSequencerError: information.setSequencerError,
     isAboutOpen,
     setIsAboutOpen,
     isChangelogOpen,

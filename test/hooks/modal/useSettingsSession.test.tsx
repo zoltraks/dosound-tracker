@@ -27,6 +27,8 @@ const makeParams = (
   setMonoEnabled: vi.fn(),
   crosstalk: 0,
   setCrosstalk: vi.fn(),
+  volume: 100,
+  setVolume: vi.fn(),
   visibleTracks: 3,
   setVisibleTracks: vi.fn(),
   onSoundPreviewChange: vi.fn(),
@@ -49,7 +51,7 @@ const makeDraft = (overrides: Partial<SettingsValues> = {}): SettingsValues => (
     confirmPaste: true,
     ...overrides.editor,
   },
-  sound: { engine: 'ayumi', mono: true, crosstalk: 40, ...overrides.sound },
+  sound: { engine: 'ayumi', mono: true, crosstalk: 40, volume: 80, ...overrides.sound },
 });
 
 const readUiState = () => {
@@ -80,6 +82,7 @@ describe('useSettingsSession', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('seeds the draft from the committed settings on a clean store', () => {
@@ -148,6 +151,7 @@ describe('useSettingsSession', () => {
     expect(params.setSoundEngineId).toHaveBeenCalledWith('ayumi');
     expect(params.setMonoEnabled).toHaveBeenCalledWith(true);
     expect(params.setCrosstalk).toHaveBeenCalledWith(40);
+    expect(params.setVolume).toHaveBeenCalledWith(80);
     expect(params.setIsSettingsOpen).toHaveBeenCalledWith(false);
 
     expect(localStorage.getItem(StorageKeys.PASTE_CONFIRM)).toBe('on');
@@ -219,6 +223,49 @@ describe('useSettingsSession', () => {
     expect(params.setIsSettingsOpen).not.toHaveBeenCalled();
   });
 
+  it('writes the session draft through a trailing throttle', () => {
+    vi.useFakeTimers();
+    const first = makeDraft();
+    const latest = makeDraft({ sound: { engine: 'ayumi', mono: true, crosstalk: 40, volume: 12 } });
+    const { result } = renderHook(() => useSettingsSession(makeParams()));
+
+    act(() => {
+      result.current.setSettingsDraft(first);
+      result.current.setSettingsDraft(latest);
+    });
+
+    let view = readUiState()?.settingsView as { draft?: SettingsValues } | null | undefined;
+    expect(view?.draft?.sound.volume).toBe(DEFAULT_SETTINGS.sound.volume);
+
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+
+    view = readUiState()?.settingsView as { draft?: SettingsValues } | null | undefined;
+    expect(view?.draft).toEqual(latest);
+  });
+
+  it('drops a pending draft write when the modal closes', () => {
+    vi.useFakeTimers();
+    const openParams = makeParams({ isSettingsOpen: true });
+    const { result, rerender } = renderHook(
+      (params: UseSettingsSessionParams) => useSettingsSession(params),
+      { initialProps: openParams },
+    );
+
+    act(() => {
+      result.current.setSettingsDraft(makeDraft());
+    });
+    rerender(makeParams({ isSettingsOpen: false }));
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+
+    const view = readUiState()?.settingsView as { draft?: SettingsValues } | null | undefined;
+    expect(view?.draft?.general.theme).toBe(DEFAULT_SETTINGS.general.theme);
+    expect(view?.draft?.sound.volume).toBe(DEFAULT_SETTINGS.sound.volume);
+  });
+
   it('recordFocus and recordPaneScroll persist into the session view', () => {
     const { result } = renderHook(() => useSettingsSession(makeParams()));
 
@@ -240,12 +287,13 @@ describe('useSettingsSession', () => {
     expect(onSoundPreviewChange).toHaveBeenLastCalledWith({
       mono: DEFAULT_SETTINGS.sound.mono,
       crosstalk: DEFAULT_SETTINGS.sound.crosstalk,
+      volume: DEFAULT_SETTINGS.sound.volume,
     });
 
     act(() => {
       result.current.setSettingsDraft(
         makeDraft({
-          sound: { engine: 'internal', mono: true, crosstalk: 65 },
+          sound: { engine: 'internal', mono: true, crosstalk: 65, volume: 30 },
         }),
       );
     });
@@ -253,6 +301,7 @@ describe('useSettingsSession', () => {
     expect(onSoundPreviewChange).toHaveBeenLastCalledWith({
       mono: true,
       crosstalk: 65,
+      volume: 30,
     });
   });
 

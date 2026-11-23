@@ -129,7 +129,28 @@ describe('useKeyboardNavigation', () => {
       );
     });
 
-    expect(result.current.activeSection).toBe('octave');
+    expect(result.current.activeSection).toBe('piano');
+  });
+
+  it('skips the octave row when cycling sections with Tab', () => {
+    const { result } = renderHook(() => useKeyboardNavigation());
+
+    expect(result.current.activeSection).toBe('piano');
+    act(() => {
+      pressKey('Tab', false);
+    });
+    expect(result.current.activeSection).toBe('commands');
+    act(() => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Tab',
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(result.current.activeSection).toBe('piano');
   });
 
   it('dispatches Shift+PageUp and Shift+PageDown to the song-line handlers from any section', () => {
@@ -215,6 +236,76 @@ describe('useKeyboardNavigation', () => {
       console.log('piano return mismatch', result.current.activeSection);
       throw error;
     }
+  });
+
+  it('dispatches an octave chord on a track section and ignores it on commands', () => {
+    const { result } = renderHook(() => useKeyboardNavigation());
+    const handler = vi.fn();
+
+    act(() => {
+      result.current.setGlobalShortcut('octave3', handler);
+      result.current.setActiveSection('trackB');
+    });
+
+    const event = new KeyboardEvent('keydown', {
+      key: '#',
+      code: 'Digit3',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.body.dispatchEvent(event);
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(event.defaultPrevented).toBe(true);
+
+    act(() => {
+      result.current.setActiveSection('commands');
+    });
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: '#',
+        code: 'Digit3',
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('dispatches octave chords on the piano and ignores unbound digits', () => {
+    const { result } = renderHook(() => useKeyboardNavigation());
+    const handlers = {
+      octave0: vi.fn(),
+      octave5: vi.fn(),
+      octave7: vi.fn(),
+    };
+
+    act(() => {
+      result.current.setGlobalShortcut('octave0', handlers.octave0);
+      result.current.setGlobalShortcut('octave5', handlers.octave5);
+      result.current.setGlobalShortcut('octave7', handlers.octave7);
+    });
+    expect(result.current.activeSection).toBe('piano');
+
+    const chord = (key: string, code: string) =>
+      new KeyboardEvent('keydown', {
+        key,
+        code,
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+    document.body.dispatchEvent(chord(')', 'Digit0'));
+    document.body.dispatchEvent(chord('%', 'Digit5'));
+    document.body.dispatchEvent(chord('&', 'Digit7'));
+    document.body.dispatchEvent(chord('(', 'Digit9'));
+
+    expect(handlers.octave0).toHaveBeenCalledTimes(1);
+    expect(handlers.octave5).toHaveBeenCalledTimes(1);
+    expect(handlers.octave7).toHaveBeenCalledTimes(1);
   });
 
   it('returns from the piano to the last non-piano section', () => {

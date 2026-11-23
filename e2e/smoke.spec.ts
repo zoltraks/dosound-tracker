@@ -177,6 +177,70 @@ test('switches the sound engine to Ayumi and plays', async ({ page, browserName 
   await expect(page.locator('.play-song-button')).not.toHaveClass(/playing/);
 });
 
+test('sets the master volume in settings and mirrors it in the header', async ({ page }) => {
+  await gotoApp(page);
+  const headerSlider = page.locator('.header-volume input[type="range"]');
+  await expect(headerSlider).toBeVisible();
+  // The volume control sits in the left cluster after the program title,
+  // left of the right-aligned octave selection.
+  const volumeBox = await page.locator('.header-volume').boundingBox();
+  const nameBox = await page.locator('.application-name').boundingBox();
+  const octaveBox = await page.locator('.octave-selection').boundingBox();
+  expect(volumeBox && nameBox && octaveBox).toBeTruthy();
+  expect(volumeBox?.x ?? 0).toBeGreaterThanOrEqual((nameBox?.x ?? 0) + (nameBox?.width ?? 0) - 1);
+  expect((volumeBox?.x ?? 0) + (volumeBox?.width ?? 0)).toBeLessThanOrEqual(
+    (octaveBox?.x ?? 0) + 1,
+  );
+
+  // React controlled range inputs need the native setter plus an input
+  // event for onChange to fire. The e2e tsconfig has no DOM lib, so the
+  // browser globals are reached through a structural globalThis view.
+  const setRangeValue = (selector: string, value: string) =>
+    page.evaluate(
+      ({ selector, value }: { selector: string; value: string }) => {
+        interface RangeLike {
+          dispatchEvent(event: unknown): void;
+        }
+        interface DomScope {
+          document: { querySelector(selector: string): RangeLike | null };
+          Event: new (type: string, init?: { bubbles?: boolean }) => unknown;
+        }
+        const scope = globalThis as unknown as DomScope;
+        const el = scope.document.querySelector(selector);
+        if (!el) {
+          return;
+        }
+        const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set;
+        setter?.call(el, value);
+        el.dispatchEvent(new scope.Event('input', { bubbles: true }));
+      },
+      { selector, value },
+    );
+
+  await openSettings(page);
+  await page.locator('#settings-category-sound').click();
+  await setRangeValue('#settings-volume', '40');
+  await expect(page.locator('#settings-volume')).toHaveValue('40');
+  await expect(page.locator('#settings-volume ~ .settings-value')).toHaveText('40%');
+  await page.locator('#settings-action-ok').click();
+  await expect(page.locator('.settings-modal')).toHaveCount(0);
+  await expect(headerSlider).toHaveValue('40');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('dosound-tracker-volume')))
+    .toBe('40');
+
+  // The header slider persists immediately, outside the settings commit.
+  await setRangeValue('.header-volume input[type="range"]', '70');
+  await expect(headerSlider).toHaveValue('70');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('dosound-tracker-volume')))
+    .toBe('70');
+
+  await page.reload();
+  await expect(page.locator('.command-panel')).toBeVisible();
+  await expect(headerSlider).toHaveValue('70');
+});
+
 test('exports the song as VGM', async ({ page }) => {
   await gotoApp(page);
   await openExportModal(page);

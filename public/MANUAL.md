@@ -248,6 +248,7 @@ DOSOUND Tracker is a comprehensive music creation tool designed for the Yamaha *
 - **ALT + 1 / ALT + 2 / ALT + 3** to focus tracks A, B, and C (OPTION on macOS)
 - **CTRL + SPACE** to focus the on-screen piano, and again to return to the previous section
 - **SHIFT + SPACE** to write a note-off, or to clear a position that already holds one
+- **SHIFT + 0** through **SHIFT + 7** select the base octave while a track or the piano is active - the digit names the octave
 - **SHIFT + UP / SHIFT + DOWN** to select a row range in the focused track
 - **CTRL + C** to copy the selected fragment or the whole track, **CTRL + X** to cut the fragment, **CTRL + V** to paste at the cursor row, preserving the rows after the pasted fragment
 - **ENTER** for editing
@@ -491,8 +492,9 @@ Application supports several export formats. Each format can target the full son
 - Opened with the gear button in the header panel
 - **GENERAL**: theme selection, the High Contrast variant, text size scaling (100%, 125%, 150%), and the startup test tone
 - **EDITOR**: track backgrounds, cursor and view restore, default paste mode, paste confirmation
-- **SOUND**: sound engine selection - **Internal** or the precise **Ayumi** emulation core - plus a MONO toggle (all channels centred on both stereo sides), a crosstalk slider that crossfades the stereo image toward mono, and the song-data controls: a **Two chips** checkbox stored as the song's `chipCount` (checking it exposes the D/E/F tracks and runs the second engine; unchecking forces the song single-chip even if dormant D/E/F references remain) and per-song stereo mode selects for chip 1 (`one`) and chip 2 (`two`)
-- The sound controls preview live while the dialog is open - MONO and crosstalk apply to playing audio immediately, and the Two chips checkbox plus the stereo selects edit the song directly so they reroute playback at once; CANCEL restores the committed MONO/crosstalk values while the song edits remain, as they are track data
+- **SOUND**: sound engine selection - **Internal** or the precise **Ayumi** emulation core - plus a Volume slider (0-100% master gain, 100% preserves the current level), a MONO toggle (all channels centred on both stereo sides), a crosstalk slider that crossfades the stereo image toward mono, and the song-data controls: a **Two chips** checkbox stored as the song's `chipCount` (checking it exposes the D/E/F tracks and runs the second engine; unchecking forces the song single-chip even if dormant D/E/F references remain) and per-song stereo mode selects - **Stereo chip** on a single-chip song, **Stereo chip 1** and **Stereo chip 2** on a two-chip song
+- The sound controls preview live while the dialog is open - MONO, crosstalk, and volume apply to playing audio immediately, and the Two chips checkbox plus the stereo selects edit the song directly so they reroute playback at once; CANCEL restores the committed MONO/crosstalk/volume values while the song edits remain, as they are track data
+- A compact volume slider also sits in the header's right-hand cluster on wide screens, directly before the octave selector - it applies and persists immediately without opening the dialog, and the compact layout hides it; the song title stays centered on the full header width
 - OK applies the changes immediately, RESET restores defaults, and SAVE/LOAD exchange a settings file
 
 **Theme:**
@@ -508,6 +510,7 @@ The following settings persist across sessions via localStorage:
 - Theme preference (dark, light, or high contrast)
 - Text size scaling
 - Sound engine selection (Internal or Ayumi)
+- Master volume (0-100%)
 - MIDI configuration (input/output enable, device selection, volume ignore)
 - Transpose settings (scope, track, instrument, amount)
 - Export type and strategy

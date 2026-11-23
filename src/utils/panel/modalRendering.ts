@@ -34,6 +34,8 @@ export type BuildInfoModalsArgs = {
   setMidiLoadError: (value: string) => void;
   midiCopySummary: string;
   setMidiCopySummary: (value: string) => void;
+  sequencerError: string;
+  setSequencerError: (value: string) => void;
 };
 
 const FILE_FORMAT_HINT = 'Please check the file format.';
@@ -126,6 +128,13 @@ export function buildInfoModals(args: BuildInfoModalsArgs): InfoModalDescriptor[
       title: INFO_MODAL_TITLES.midiCopySummary,
       message: args.midiCopySummary,
       onClose: () => args.setMidiCopySummary(''),
+    },
+    {
+      key: 'sequencerError',
+      isOpen: !!args.sequencerError,
+      title: INFO_MODAL_TITLES.sequencerError,
+      message: args.sequencerError,
+      onClose: () => args.setSequencerError(''),
     },
   ];
 }

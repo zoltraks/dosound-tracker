@@ -28,6 +28,8 @@ const createOptions = (overrides: Partial<Options> = {}): Options => ({
   setMidiLoadError: vi.fn(),
   midiCopySummary: '',
   setMidiCopySummary: vi.fn(),
+  sequencerError: '',
+  setSequencerError: vi.fn(),
   isAboutOpen: false,
   setIsAboutOpen: vi.fn(),
   isChangelogOpen: false,

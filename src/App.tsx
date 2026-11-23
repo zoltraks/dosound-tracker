@@ -253,9 +253,12 @@ const App: React.FC = () => {
     setMonoEnabled,
     crosstalk,
     setCrosstalk,
+    volume,
+    setVolume,
     setSettingsSoundPreview,
     effectiveMono,
     effectiveCrosstalk,
+    effectiveVolume,
   } = useSoundPreferences({ isSettingsOpen: modalState.isSettingsOpen });
   // The song's resolved chip count is the single source of truth: it
   // selects the playback engines and the editable channel set together.
@@ -292,10 +295,13 @@ const App: React.FC = () => {
     currentSong.chip ?? DEFAULT_SONG_CHIP,
     effectiveChipCount,
     effectiveCrosstalk / 100,
+    effectiveVolume / 100,
   );
 
   const {
     sequencerState,
+    sequencerError,
+    setSequencerError,
     stop,
     setCallback,
     setPosition,
@@ -662,6 +668,7 @@ const App: React.FC = () => {
     handlePasteTrack: handlePasteClipboard,
     handleNavigateSongLine,
     handleNavigateInstrument,
+    handleOctaveChange,
   });
 
   const { handleMidiNoteEvent, handleHardStopLivePreview, handleRegisterTrackStopPreview } =
@@ -830,6 +837,8 @@ const App: React.FC = () => {
     setMonoEnabled,
     crosstalk,
     setCrosstalk,
+    volume,
+    setVolume,
     visibleTracks,
     setVisibleTracks,
     onSoundPreviewChange: setSettingsSoundPreview,
@@ -852,6 +861,8 @@ const App: React.FC = () => {
       onCloseInstrumentOperationSummary: handleCloseInstrumentOperationSummary,
       soundExportSummary,
       dumpExportSummary,
+      sequencerError,
+      setSequencerError,
     },
     confirms: {
       isInstrumentTypeWarningOpen,
@@ -987,17 +998,8 @@ const App: React.FC = () => {
             currentOctave={currentOctave}
             onOctaveChange={handleOctaveChange}
             onShowAbout={handleShowAbout}
-            activeSection={activeSection}
-            setActiveSection={setActiveSection}
-            ym2149={ym2149}
-            ym2149ForChannel={engineInstanceForChannel}
-            currentInstrument={currentInstrument}
-            previewChannel={effectivePreviewChannel}
-            tickIntervalMs={previewTickIntervalMs}
             hasDownloads={hasDownloads}
             onShowDownloads={() => setIsDownloadOpen(true)}
-            onPreviewMidiNoteOn={previewInstrumentMidiNoteOn}
-            onPreviewMidiNoteOff={previewInstrumentMidiNoteOff}
             onToggleCommandPanelMobile={() => {
               if (!isMobileViewport) {
                 return;
@@ -1005,6 +1007,8 @@ const App: React.FC = () => {
               setIsCommandPanelMobileCollapsed((prev) => !prev);
             }}
             onShowSettings={() => modalState.setIsSettingsOpen(true)}
+            volume={volume}
+            onVolumeChange={setVolume}
           />
         }
         commandPanel={

@@ -12,6 +12,8 @@ interface UsePlaybackControlsArgs {
 
 interface UsePlaybackControlsResult {
   sequencerState: SequencerState;
+  sequencerError: string;
+  setSequencerError: (value: string) => void;
   stop: () => void;
   setCallback: (callback: (state: SequencerState) => void) => void;
   setPosition: (pattern: number, line: number, tick?: number) => void;
@@ -26,6 +28,8 @@ export function usePlaybackControls({
 }: UsePlaybackControlsArgs): UsePlaybackControlsResult {
   const {
     sequencerState,
+    sequencerError,
+    setSequencerError,
     stop,
     setCallback,
     setPosition,
@@ -65,6 +69,8 @@ export function usePlaybackControls({
 
   return {
     sequencerState,
+    sequencerError,
+    setSequencerError,
     stop,
     setCallback,
     setPosition,

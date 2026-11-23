@@ -19,7 +19,7 @@ const VISIBLE_TRACK_COUNTS: readonly (3 | 6)[] = [3, 6];
 const normalizeVisibleTracks = (value: unknown): 3 | 6 =>
   VISIBLE_TRACK_COUNTS.includes(value as 3 | 6) ? (value as 3 | 6) : 3;
 
-const normalizeCrosstalk = (value: unknown, fallback: number): number => {
+const normalizePercent = (value: unknown, fallback: number): number => {
   const numeric = Number(value);
   if (!Number.isFinite(numeric)) {
     return fallback;
@@ -36,6 +36,19 @@ export const readFlag = (key: string, fallback: boolean): boolean => {
     }
     if (stored === 'off') {
       return false;
+    }
+  } catch {
+    // ignore
+  }
+  return fallback;
+};
+
+/** Reads a 0-100 integer percent key, tolerant of absent or corrupt values. */
+export const readPercent = (key: string, fallback: number): number => {
+  try {
+    const stored = window.localStorage.getItem(key);
+    if (stored !== null && stored !== '') {
+      return normalizePercent(Number(stored), fallback);
     }
   } catch {
     // ignore
@@ -89,7 +102,8 @@ export const normalizeSettings = (
     sound: {
       engine: normalizeSoundEngineId(sound.engine, base.sound.engine),
       mono: typeof sound.mono === 'boolean' ? sound.mono : base.sound.mono,
-      crosstalk: normalizeCrosstalk(sound.crosstalk, base.sound.crosstalk),
+      crosstalk: normalizePercent(sound.crosstalk, base.sound.crosstalk),
+      volume: normalizePercent(sound.volume, base.sound.volume),
     },
   };
 };
@@ -127,7 +141,7 @@ export const loadSettings = (): SettingsValues => {
     const storedVisibleTracks = window.localStorage.getItem(StorageKeys.VISIBLE_TRACKS);
     visibleTracks = normalizeVisibleTracks(Number(storedVisibleTracks));
 
-    crosstalk = normalizeCrosstalk(
+    crosstalk = normalizePercent(
       Number(window.localStorage.getItem(StorageKeys.CROSSTALK)),
       DEFAULT_SETTINGS.sound.crosstalk,
     );
@@ -153,6 +167,7 @@ export const loadSettings = (): SettingsValues => {
       engine: loadSoundEngineId(),
       mono: readFlag(StorageKeys.MONO, DEFAULT_SETTINGS.sound.mono),
       crosstalk,
+      volume: readPercent(StorageKeys.VOLUME, DEFAULT_SETTINGS.sound.volume),
     },
   };
 };

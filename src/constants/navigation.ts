@@ -1,6 +1,5 @@
 export const NAVIGATION_ORDER = [
   'piano',
-  'octave',
   'commands',
   'trackA',
   'trackB',
@@ -42,6 +41,16 @@ export const KEYBOARD_SHORTCUTS = {
   'SHIFT+SPACE': 'noteOff',
   'CTRL+-': 'previousInstrument',
   'CTRL+PLUS': 'nextInstrument',
+
+  // Octave
+  'SHIFT+0': 'octave0',
+  'SHIFT+1': 'octave1',
+  'SHIFT+2': 'octave2',
+  'SHIFT+3': 'octave3',
+  'SHIFT+4': 'octave4',
+  'SHIFT+5': 'octave5',
+  'SHIFT+6': 'octave6',
+  'SHIFT+7': 'octave7',
 
   // Track clipboard
   'CTRL+C': 'copyTrack',

@@ -15,7 +15,7 @@ export const useKeyboardNavigation = (
   isNavigationSuspended: boolean = false,
   visibleTrackSections: readonly NavigationSection[] = DEFAULT_TRACK_SECTIONS,
 ) => {
-  const [activeSection, setActiveSectionInternal] = useState<NavigationSection>('octave');
+  const [activeSection, setActiveSectionInternal] = useState<NavigationSection>('piano');
   const [lastTrackSection, setLastTrackSection] = useState<TrackNavigationSection>('trackA');
   // The effective tab order drops track sections that are not currently
   // rendered (hidden chip-2 channels, or tracks beyond the visible count).
@@ -24,7 +24,7 @@ export const useKeyboardNavigation = (
   );
   const callbacksRef = useRef<{ [key: string]: (() => void) | null }>({});
   const globalCallbacksRef = useRef<{ [key: string]: (() => void) | null }>({});
-  const nonPianoSectionRef = useRef<NavigationSection>('octave');
+  const nonPianoSectionRef = useRef<NavigationSection>('commands');
   const navigationSuspendedRef = useRef<boolean>(isNavigationSuspended);
 
   useEffect(() => {
@@ -64,6 +64,14 @@ export const useKeyboardNavigation = (
       const action = KEYBOARD_SHORTCUTS[shortcut];
 
       if (!action) return;
+
+      if (
+        action.startsWith('octave') &&
+        activeSection !== 'piano' &&
+        !isTrackNavigationSection(activeSection)
+      ) {
+        return;
+      }
 
       const globalCallback = globalCallbacksRef.current[action];
       if (globalCallback) {
@@ -106,10 +114,12 @@ export const useKeyboardNavigation = (
     (event: KeyboardEvent) => {
       // Option+digit on macOS emits symbol characters (¡, £, ﬁ, ﬂ, •) - read
       // the physical digit from event.code so the ALT+digit bindings fire on
-      // every platform.
+      // every platform. Shift+digit emits the shifted symbol on every layout,
+      // so the octave chords read the code too - top row only.
       const code = (event.code || '').toUpperCase();
       const key =
-        event.altKey && (code.startsWith('DIGIT') || code.startsWith('NUMPAD'))
+        (event.altKey && (code.startsWith('DIGIT') || code.startsWith('NUMPAD'))) ||
+        (event.shiftKey && code.startsWith('DIGIT'))
           ? code.slice(-1)
           : event.key.toUpperCase();
       const target = event.target as HTMLElement | null;
@@ -139,10 +149,7 @@ export const useKeyboardNavigation = (
         !ctrl &&
         !shift &&
         key === ' ' &&
-        (activeSection === 'piano' ||
-          activeSection === 'octave' ||
-          isInPianoKeyboard ||
-          isInOctaveSelection)
+        (activeSection === 'piano' || isInPianoKeyboard || isInOctaveSelection)
       ) {
         return;
       }

@@ -91,7 +91,8 @@
   --overlay-dim: rgba(0, 0, 0, 0.6);
   --warning-surface-bg: rgba(127, 29, 29, 0.25);
   --scrollbar-track-bg: rgba(0, 0, 0, 0.25);
-  --scrollbar-thumb-bg: rgba(255, 255, 255, 0.25);
+  --scrollbar-thumb-bg: var(--button-bg);
+  --scrollbar-thumb-hover-bg: var(--button-hover);
   --divider-dim: rgba(0, 0, 0, 0.2);
   --text-shadow-strong: 0 1px 2px rgba(0, 0, 0, 0.5);
 
@@ -245,10 +246,12 @@
 }
 
 .light {
+  color-scheme: light;
   --overlay-dim: rgba(0, 0, 0, 0.35);
   --warning-surface-bg: rgba(127, 29, 29, 0.15);
   --scrollbar-track-bg: rgba(0, 0, 0, 0.08);
   --scrollbar-thumb-bg: rgba(0, 0, 0, 0.3);
+  --scrollbar-thumb-hover-bg: rgba(0, 0, 0, 0.45);
   --divider-dim: rgba(0, 0, 0, 0.12);
   --text-shadow-strong: 0 1px 2px rgba(0, 0, 0, 0.2);
   /* Enhanced Light Mode Color Palette */
@@ -426,6 +429,7 @@
 .contrast {
   --overlay-dim: rgba(0, 0, 0, 0.75);
   --scrollbar-thumb-bg: rgba(255, 255, 255, 0.45);
+  --scrollbar-thumb-hover-bg: rgba(255, 255, 255, 0.65);
   --text-shadow-strong: 0 1px 2px rgba(0, 0, 0, 0.8);
   /* High-Contrast Mode Color Palette - black base, white text, vivid accents */
   --bg-primary: #000000;
@@ -673,6 +677,7 @@ body {
 
 .app {
   --app-zoom: 1;
+  color-scheme: dark;
   width: calc(100% / var(--app-zoom));
   height: calc(100% / var(--app-zoom));
   zoom: var(--app-zoom);
@@ -756,7 +761,9 @@ body {
   grid-template-columns: auto 1fr auto;
   align-items: center;
   margin: 4px 4px 0;
-  padding: 4px 14px;
+  /* Right inset matches the header-right inter-button gap (--gap-4), so the
+     settings button's distance to the frame equals its distance to theme. */
+  padding: 4px var(--gap-4) 4px 14px;
   background: linear-gradient(180deg, #1a1a1a 0%, #2a2a2a 100%);
   border: 1px solid #503c28; /* warm frame to match the dark section fill */
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
@@ -811,8 +818,12 @@ body {
 }
 
 .header-center {
-  flex: 1;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   text-align: center;
+  pointer-events: none;
 }
 
 .song-title {
@@ -828,15 +839,59 @@ body {
   display: flex;
   align-items: center;
   gap: var(--gap-4);
+  /* Explicit third-column placement: header-center is absolutely positioned,
+     so auto-placement would land this in the wide 1fr track left-aligned. */
+  grid-column: 3 / 4;
+  justify-self: end;
 }
 
-.theme-toggle {
+.header-volume {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+
+.header-volume-slider {
+  width: 90px;
+  accent-color: var(--active-border);
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+
+/* Pointer-only control: no focus frame on click (not keyboard-focusable). */
+.header-volume-slider:focus,
+.header-volume-slider:focus-visible {
+  outline: none;
+}
+
+.header-volume-slider::-moz-focus-outer {
+  border: 0;
+}
+
+/* Square header controls: octave digits, theme, download, settings - all one
+   box, height matched to the rendered .command-button height */
+.theme-toggle,
+.octave-button {
+  height: 22px;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: 1px solid var(--border-color);
   color: var(--text-primary);
-  padding: 2px 6px;
   cursor: pointer;
+}
+
+.theme-toggle {
   font-size: var(--fs-lg);
+  line-height: 1;
+}
+
+.theme-toggle-glyph {
+  transform: translateY(-1px);
 }
 
 .theme-toggle:hover {
@@ -847,57 +902,33 @@ body {
 .octave-selection {
   display: flex;
   gap: 1px;
-  padding: 1px;
   margin: 2px;
-  background-color: var(--bg-secondary);
   justify-content: center;
-  border-bottom: 2px solid transparent;
-  transition:
-    background-color 0.6s ease,
-    border-color 0.6s ease,
-    box-shadow 0.6s ease;
-}
-
-.octave-selection.active {
-  border-bottom-color: var(--active-border);
-  box-shadow: 0 0 6px var(--active-glow);
-}
-
-.octave-selection:hover {
-  border-bottom-color: var(--section-hover-border);
-  background-color: var(--section-hover-bg);
-  box-shadow: 0 0 6px var(--section-hover-glow);
-}
-
-.octave-selection.active:hover {
-  border-bottom-color: var(--section-active-hover-border);
-  background-color: var(--section-active-hover-bg);
 }
 
 .octave-button {
-  width: 20px;
-  height: 20px;
-  background-color: var(--button-bg);
-  border: 1px solid var(--button-border);
-  color: var(--button-text);
   font-family: var(--font-mono);
   font-size: var(--fs-md);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: 1px;
-  margin-left: 1px;
+  font-weight: 500;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.6s ease;
 }
 
 .octave-button:hover {
-  background-color: var(--button-hover);
+  background-color: var(--hover-bg);
 }
 
 .octave-button.active {
   background-color: var(--active-bg);
   border-color: var(--active-border);
-  color: var(--text-primary);
+}
+
+.octave-button.flash {
+  border-color: var(--active-border);
+  box-shadow: 0 0 8px var(--active-glow);
 }
 
 /* Command Panel */
@@ -1515,10 +1546,6 @@ body {
   flex: 1;
   overflow-y: scroll;
   overflow-x: hidden;
-}
-
-.midi-monitor-body::-webkit-scrollbar {
-  width: 8px;
 }
 
 .midi-monitor-body::-webkit-scrollbar-track {
@@ -2366,6 +2393,9 @@ body {
   border-color: var(--track-active-border);
   margin-top: 0px;
   margin-bottom: 0;
+  /* The -1px margin pulls the real left border outside .track-content's clip
+     area; redraw that edge inside with an inset shadow so the frame completes. */
+  box-shadow: inset 2px 0 0 var(--track-active-border);
 }
 
 /* Per-line instrument color tinting in tracks */
@@ -2549,11 +2579,6 @@ body {
   background-color: var(--track-cell-active-bg);
   /* Snap background highlight on active column changes (no background transition). */
   transition: color 0.5s ease;
-}
-
-.track-panel.active .track-line.current .volume-data {
-  padding-left: 0;
-  padding-right: 1px;
 }
 
 .track-footer {
@@ -3400,10 +3425,6 @@ body {
   min-height: 0;
 }
 
-.instrument-item-container::-webkit-scrollbar {
-  width: 10px;
-}
-
 .instrument-item {
   display: flex;
   flex: 0 0 auto;
@@ -3859,53 +3880,6 @@ body {
   box-shadow: var(--shadow-medium);
 }
 
-.octave-selector {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.octave-header {
-  font-size: var(--fs-md);
-  color: var(--text-secondary);
-  font-weight: bold;
-  width: 40px;
-  text-shadow: var(--text-shadow-strong);
-}
-
-.octave-buttons {
-  display: flex;
-  gap: var(--gap-0);
-}
-
-.octave-button {
-  width: 20px;
-  height: 20px;
-  background: linear-gradient(135deg, var(--button-bg) 0%, var(--bg-hover) 100%);
-  border: 1px solid var(--button-border);
-  color: var(--button-text);
-  font-family: var(--font-mono);
-  font-size: var(--fs-md);
-  cursor: pointer;
-  border-radius: 2px;
-  box-shadow: var(--shadow-small);
-  transition: all 0.2s ease;
-}
-
-.octave-button:hover {
-  background: linear-gradient(135deg, var(--button-hover) 0%, var(--button-active) 100%);
-  border-color: var(--border-bright);
-  box-shadow: var(--shadow-medium);
-}
-
-.octave-button.current {
-  background: linear-gradient(135deg, var(--active-bg) 0%, var(--button-active) 100%);
-  border-color: var(--active-border);
-  color: var(--text-primary);
-  box-shadow: var(--shadow-medium), var(--glow-secondary);
-}
-
 .piano-keyboard {
   cursor: pointer;
   background: linear-gradient(180deg, #1a1a1a 0%, #2a2a2a 100%);
@@ -4131,21 +4105,38 @@ body {
   transform: scale(1.1);
 }
 
-/* Scrollbar styling */
+/* Scrollbar styling - WebKit pseudo-elements carry the styled look on
+   Chromium; the standard properties below are scoped to Gecko because a
+   non-auto scrollbar-color would disable the ::-webkit-scrollbar rules
+   and fall back to a wider default-width bar. */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-color: var(--scrollbar-thumb-bg) var(--scrollbar-track-bg);
+    scrollbar-width: thin;
+  }
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 12px;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-tertiary);
+  background: var(--scrollbar-track-bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border-color);
+  min-height: 100%;
+  background: var(--scrollbar-thumb-bg);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text-secondary);
+  background: var(--scrollbar-thumb-hover-bg);
 }
 
 /* Focus styles */
@@ -4320,6 +4311,10 @@ body {
   }
 
   .download-toggle {
+    display: none;
+  }
+
+  .header-volume {
     display: none;
   }
 

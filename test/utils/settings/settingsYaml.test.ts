@@ -22,7 +22,7 @@ describe('settingsYaml', () => {
         pasteTrackMode: 'overwriteAll' as const,
         confirmPaste: true,
       },
-      sound: { engine: 'ayumi' as const, mono: false, crosstalk: 0 },
+      sound: { engine: 'ayumi' as const, mono: false, crosstalk: 0, volume: 60 },
     };
     const parsed = parseSettingsFromYaml(buildSettingsYaml(settings), DEFAULT_SETTINGS);
     try {
@@ -43,6 +43,7 @@ describe('settingsYaml', () => {
       expect(text).toContain('pasteTrackMode: replace');
       expect(text).toContain('sound:');
       expect(text).toContain('engine: internal');
+      expect(text).toContain('volume: 100');
     } catch (error) {
       console.log('yaml text:', text);
       throw error;
@@ -85,7 +86,7 @@ describe('settingsYaml', () => {
         pasteTrackMode: 'overwriteEmpty' as const,
         confirmPaste: true,
       },
-      sound: { engine: 'ayumi' as const, mono: false, crosstalk: 0 },
+      sound: { engine: 'ayumi' as const, mono: false, crosstalk: 0, volume: 100 },
     };
     const parsed = parseSettingsFromYaml(
       'settings:\n  version: 1\n  general:\n    theme: dark\n',

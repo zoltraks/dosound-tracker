@@ -17,7 +17,26 @@ export type GlobalShortcutName =
   | 'previousSongLine'
   | 'nextSongLine'
   | 'previousInstrument'
-  | 'nextInstrument';
+  | 'nextInstrument'
+  | 'octave0'
+  | 'octave1'
+  | 'octave2'
+  | 'octave3'
+  | 'octave4'
+  | 'octave5'
+  | 'octave6'
+  | 'octave7';
+
+const OCTAVE_SHORTCUTS = [
+  'octave0',
+  'octave1',
+  'octave2',
+  'octave3',
+  'octave4',
+  'octave5',
+  'octave6',
+  'octave7',
+] as const satisfies readonly GlobalShortcutName[];
 
 interface UseKeyboardShortcutsArgs {
   setGlobalShortcut: (name: GlobalShortcutName, handler: () => void) => void;
@@ -36,6 +55,7 @@ interface UseKeyboardShortcutsArgs {
   handlePasteTrack: () => void;
   handleNavigateSongLine: (delta: number) => void;
   handleNavigateInstrument: (delta: number) => void;
+  handleOctaveChange: (octave: number) => void;
 }
 
 export function useKeyboardShortcuts({
@@ -55,6 +75,7 @@ export function useKeyboardShortcuts({
   handlePasteTrack,
   handleNavigateSongLine,
   handleNavigateInstrument,
+  handleOctaveChange,
 }: UseKeyboardShortcutsArgs): void {
   useEffect(() => {
     setGlobalShortcut('playSong', handleStartSong);
@@ -74,6 +95,9 @@ export function useKeyboardShortcuts({
     setGlobalShortcut('nextSongLine', () => handleNavigateSongLine(1));
     setGlobalShortcut('previousInstrument', () => handleNavigateInstrument(-1));
     setGlobalShortcut('nextInstrument', () => handleNavigateInstrument(1));
+    OCTAVE_SHORTCUTS.forEach((name, octave) => {
+      setGlobalShortcut(name, () => handleOctaveChange(octave));
+    });
   }, [
     setGlobalShortcut,
     handleStartSong,
@@ -91,5 +115,6 @@ export function useKeyboardShortcuts({
     handlePasteTrack,
     handleNavigateSongLine,
     handleNavigateInstrument,
+    handleOctaveChange,
   ]);
 }

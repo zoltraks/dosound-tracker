@@ -16,6 +16,8 @@ export interface InformationModalGroupParams {
   onCloseInstrumentOperationSummary: () => void;
   soundExportSummary: string;
   dumpExportSummary: string;
+  sequencerError: string;
+  setSequencerError: (value: string) => void;
 }
 
 export interface InformationModalGroupProps extends InformationModalGroupParams {

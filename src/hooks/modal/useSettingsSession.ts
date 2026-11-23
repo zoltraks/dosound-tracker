@@ -33,6 +33,8 @@ export interface UseSettingsSessionParams {
   setMonoEnabled: Dispatch<SetStateAction<boolean>>;
   crosstalk: number;
   setCrosstalk: Dispatch<SetStateAction<number>>;
+  volume: number;
+  setVolume: Dispatch<SetStateAction<number>>;
   visibleTracks: 3 | 6;
   setVisibleTracks: Dispatch<SetStateAction<3 | 6>>;
   onSoundPreviewChange: (preview: SettingsSoundPreview | null) => void;
@@ -69,6 +71,8 @@ export function useSettingsSession({
   setMonoEnabled,
   crosstalk,
   setCrosstalk,
+  volume,
+  setVolume,
   visibleTracks,
   setVisibleTracks,
   onSoundPreviewChange,
@@ -88,6 +92,7 @@ export function useSettingsSession({
       soundEngineId,
       monoEnabled,
       crosstalk,
+      volume,
       visibleTracks,
       isSettingsOpen,
     ],
@@ -118,8 +123,8 @@ export function useSettingsSession({
   } = useSettingsDialog(isSettingsOpen, committedSettings);
 
   // The sound controls audition live: while the modal is open the draft's
-  // mono and crosstalk values feed the audio pipeline as they move, so
-  // playback reflects the settings before commit. The closed draft is
+  // mono, crosstalk, and volume values feed the audio pipeline as they move,
+  // so playback reflects the settings before commit. The closed draft is
   // stale session state and never reaches the pipeline; closing restores
   // the committed values through the gated preview.
   useEffect(() => {
@@ -128,6 +133,7 @@ export function useSettingsSession({
         ? {
             mono: settingsDraft.sound.mono,
             crosstalk: settingsDraft.sound.crosstalk,
+            volume: settingsDraft.sound.volume,
           }
         : null,
     );
@@ -158,6 +164,7 @@ export function useSettingsSession({
     setSoundEngineId(next.sound.engine);
     setMonoEnabled(next.sound.mono);
     setCrosstalk(next.sound.crosstalk);
+    setVolume(next.sound.volume);
     setVisibleTracks(next.general.visibleTracks);
     closeSettingsSession(next);
     setIsSettingsOpen(false);

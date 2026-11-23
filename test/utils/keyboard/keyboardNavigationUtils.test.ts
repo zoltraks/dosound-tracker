@@ -33,11 +33,15 @@ describe('keyboardNavigationUtils', () => {
   });
 
   it('falls back to navigation order for regular sections', () => {
-    const idx = NAVIGATION_ORDER.indexOf('octave');
+    const idx = NAVIGATION_ORDER.indexOf('piano');
     const nextExpected = NAVIGATION_ORDER[(idx + 1) % NAVIGATION_ORDER.length];
     const prevExpected = NAVIGATION_ORDER[idx === 0 ? NAVIGATION_ORDER.length - 1 : idx - 1];
 
-    expect(getNextNavigationSection('octave', 'trackA', NAVIGATION_ORDER)).toBe(nextExpected);
-    expect(getPreviousNavigationSection('octave', 'trackA', NAVIGATION_ORDER)).toBe(prevExpected);
+    expect(getNextNavigationSection('piano', 'trackA', NAVIGATION_ORDER)).toBe(nextExpected);
+    expect(getPreviousNavigationSection('piano', 'trackA', NAVIGATION_ORDER)).toBe(prevExpected);
+  });
+
+  it('keeps the octave row out of the navigation order', () => {
+    expect(NAVIGATION_ORDER).not.toContain('octave');
   });
 });

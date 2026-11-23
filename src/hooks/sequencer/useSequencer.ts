@@ -24,6 +24,11 @@ type SequencerWorkletMessage =
   | { type: 'update'; data: SequencerWorkletTickData }
   | { type: 'stop'; data: SequencerWorkletTickData };
 
+const SEQUENCER_INSECURE_CONTEXT_MESSAGE =
+  'Playback is unavailable: the sequencer requires the AudioWorklet API, which browsers only expose in secure contexts.\nServe the app from localhost, 127.0.0.1, or an HTTPS origin, then reload.';
+const SEQUENCER_INIT_FAILED_MESSAGE =
+  'The sequencer worklet failed to initialize, so playback is unavailable.\nTry reloading the page.';
+
 export const useSequencer = (
   patternLength: number = 64,
   frameRate: number = DEFAULT_SONG_FRAME,
@@ -66,6 +71,23 @@ export const useSequencer = (
   const callbackRef = useRef<((state: SequencerState) => void) | null>(null);
   const patternLengthRef = useRef(patternLength);
   const frameRateRef = useRef(frameRate);
+  // The insecure-context failure derives from the audioContext prop during
+  // render - no state needed - while a module-load rejection lands
+  // asynchronously inside the init effect and needs one. The modal dismisses
+  // through setSequencerError('') like the other string-state info modals.
+  const [sequencerInitFailed, setSequencerInitFailed] = useState(false);
+  const [insecureContextDismissed, setInsecureContextDismissed] = useState(false);
+  const sequencerError = sequencerInitFailed
+    ? SEQUENCER_INIT_FAILED_MESSAGE
+    : audioContext && !audioContext.audioWorklet && !insecureContextDismissed
+      ? SEQUENCER_INSECURE_CONTEXT_MESSAGE
+      : '';
+  const setSequencerError = useCallback((value: string) => {
+    if (value === '') {
+      setInsecureContextDismissed(true);
+      setSequencerInitFailed(false);
+    }
+  }, []);
 
   const calculateTickInterval = useCallback(() => {
     // Tick interval derived from the song's frame rate (20ms at 50Hz, 16.66ms at 60Hz)
@@ -113,7 +135,17 @@ export const useSequencer = (
   }, []);
 
   useEffect(() => {
-    if (!audioContext?.audioWorklet) {
+    if (!audioContext) {
+      return;
+    }
+    // AudioWorklet is a secure-context API: on a non-localhost http origin
+    // (LAN IP, plain hostname) the property is undefined and the sequencer
+    // would silently never tick - play clicks latch isPlaying while every
+    // 'start' message queues forever. Fail loud, not silent.
+    if (!audioContext.audioWorklet) {
+      logger.error(
+        'Sequencer unavailable: AudioWorklet requires a secure context - serve the app from localhost or HTTPS',
+      );
       return;
     }
 
@@ -220,6 +252,9 @@ export const useSequencer = (
       })
       .catch((error: unknown) => {
         logger.error('Sequencer worklet initialization failed', error);
+        if (!cancelled) {
+          setSequencerInitFailed(true);
+        }
       });
 
     return () => {
@@ -365,6 +400,8 @@ export const useSequencer = (
 
   return {
     sequencerState,
+    sequencerError,
+    setSequencerError,
     stop,
     setPosition,
     updateSpeed,

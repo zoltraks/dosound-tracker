@@ -16,6 +16,11 @@ type WindowWithYm2149 = Window & {
   ym2149?: SoundEngine;
 };
 
+// AudioParam setters throw on non-finite values - a corrupt stored or
+// previewed volume must degrade to unity gain, never crash the graph.
+const clampVolume = (value: number): number =>
+  Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 1;
+
 export interface ChannelEngineTarget {
   engine: SoundEngine;
   // Register-space channel inside the owning chip (0-2). Global channels
@@ -44,6 +49,7 @@ export function useAudioSetup(
   songChip: string = DEFAULT_SONG_CHIP,
   chipCount: 1 | 2 = 1,
   crosstalk: number = 0,
+  volume: number = 1,
 ): UseAudioSetupResult {
   const { audioContext, error } = useAudioContext();
   const ym2149Ref = useRef<SoundEngine | null>(null);
@@ -53,7 +59,9 @@ export function useAudioSetup(
   const songChipRef = useRef(songChip);
   const channelPansRef = useRef<number[]>(channelPans ?? [0.5, 0.5, 0.5]);
   const crosstalkRef = useRef(crosstalk);
+  const volumeRef = useRef(volume);
   const busGainsRef = useRef<AudioParam[] | null>(null);
+  const masterGainRef = useRef<GainNode | null>(null);
   const readyWaitersRef = useRef<Array<(engine: SoundEngine | null) => void>>([]);
   const pairWaitersRef = useRef<Array<(engines: SoundEngine[]) => void>>([]);
   // The persisted key is only a mount-time fallback - a caller-provided
@@ -106,7 +114,14 @@ export function useAudioSetup(
     bleedToRight.connect(merger, 0, 1);
     splitter.connect(bleedToLeft, 1);
     bleedToLeft.connect(merger, 0, 0);
-    merger.connect(audioContext.destination);
+    // Master volume gain: a single post-crossfade node scaled by the
+    // VOLUME setting (0..1). It covers both engines and chips, carries
+    // the diagnostic test tone, and never reaches the export paths.
+    const masterGain = audioContext.createGain();
+    masterGain.gain.setValueAtTime(clampVolume(volumeRef.current), audioContext.currentTime);
+    masterGainRef.current = masterGain;
+    merger.connect(masterGain);
+    masterGain.connect(audioContext.destination);
     busGainsRef.current = [dryToLeft.gain, dryToRight.gain, bleedToRight.gain, bleedToLeft.gain];
 
     // Each chip gets its own engine through the same factory so the
@@ -189,7 +204,7 @@ export function useAudioSetup(
       osc.frequency.value = 440;
       gain.gain.value = 0.15;
       osc.connect(gain);
-      gain.connect(audioContext.destination);
+      gain.connect(masterGainRef.current ?? audioContext.destination);
       const now = audioContext.currentTime;
       osc.start(now);
       osc.stop(now + 0.2);
@@ -223,6 +238,8 @@ export function useAudioSetup(
       cancelled = true;
       testToneRef.current = null;
       busGainsRef.current = null;
+      masterGainRef.current = null;
+      masterGain.disconnect();
       mixIn.disconnect();
       splitter.disconnect();
       merger.disconnect();
@@ -304,6 +321,18 @@ export function useAudioSetup(
     gains[2].setTargetAtTime(bleed, now, 0.05);
     gains[3].setTargetAtTime(bleed, now, 0.05);
   }, [crosstalk, audioContext]);
+
+  // Volume mirrors the app setting onto the master gain after the
+  // crossfade: the ref keeps a mid-flight bus rebuild consistent and the
+  // ramp avoids zipper noise.
+  useEffect(() => {
+    volumeRef.current = volume;
+    const gain = masterGainRef.current;
+    if (!gain || !audioContext) {
+      return;
+    }
+    gain.gain.setTargetAtTime(clampVolume(volume), audioContext.currentTime, 0.05);
+  }, [volume, audioContext]);
 
   const playTestTone = useCallback(() => testToneRef.current?.(), []);
 

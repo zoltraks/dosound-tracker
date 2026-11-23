@@ -116,6 +116,27 @@ export function matchKeyboardShortcut(
     if (keyUpper === 'PAGEDOWN') {
       return { shortcut: 'SHIFT+PAGEDOWN', preventDefault: true };
     }
+    if (alt) {
+      return null;
+    }
+    switch (keyUpper) {
+      case '0':
+        return { shortcut: 'SHIFT+0', preventDefault: true };
+      case '1':
+        return { shortcut: 'SHIFT+1', preventDefault: true };
+      case '2':
+        return { shortcut: 'SHIFT+2', preventDefault: true };
+      case '3':
+        return { shortcut: 'SHIFT+3', preventDefault: true };
+      case '4':
+        return { shortcut: 'SHIFT+4', preventDefault: true };
+      case '5':
+        return { shortcut: 'SHIFT+5', preventDefault: true };
+      case '6':
+        return { shortcut: 'SHIFT+6', preventDefault: true };
+      case '7':
+        return { shortcut: 'SHIFT+7', preventDefault: true };
+    }
 
     return null;
   }

@@ -142,7 +142,7 @@ const edgeSettings = (): SettingsValues => ({
     pasteTrackMode: 'overwriteAll',
     confirmPaste: true,
   },
-  sound: { engine: 'ayumi', mono: true, crosstalk: 40 },
+  sound: { engine: 'ayumi', mono: true, crosstalk: 40, volume: 65 },
 });
 
 const edgeMidi = (withDevices: boolean): MidiConfiguration => ({

@@ -43,3 +43,4 @@ public/download/*
 
 # Ignore VSCode workspace file
 *.code-workspace
+nul

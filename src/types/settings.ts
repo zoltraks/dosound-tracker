@@ -30,6 +30,7 @@ export interface SettingsValues {
     engine: SoundEngineId;
     mono: boolean;
     crosstalk: number;
+    volume: number;
   };
 }
 
@@ -42,11 +43,12 @@ export interface SettingsSession {
 }
 
 // The live sound slice of the settings draft - the settings session feeds
-// it to the audio path while the modal is open so mono and crosstalk
-// preview before commit.
+// it to the audio path while the modal is open so mono, crosstalk, and
+// volume preview before commit.
 export interface SettingsSoundPreview {
   mono: boolean;
   crosstalk: number;
+  volume: number;
 }
 
 export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = ['general', 'editor', 'sound'];
@@ -69,5 +71,6 @@ export const DEFAULT_SETTINGS: SettingsValues = {
     engine: DEFAULT_SOUND_ENGINE_ID,
     mono: false,
     crosstalk: 0,
+    volume: 100,
   },
 };

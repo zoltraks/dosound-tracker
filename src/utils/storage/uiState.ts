@@ -113,11 +113,12 @@ export const updateWindowScroll = (windowScroll: number): void => {
 
 /** Merge a partial update into the settings modal session without clearing siblings. */
 export const patchSettingsView = (partial: Partial<SettingsSession>): void => {
-  const current = loadUiState().settingsView;
+  const state = loadUiState();
+  const current = state.settingsView;
   if (!current) {
     return;
   }
-  updateSettingsView({ ...current, ...partial });
+  saveUiState({ ...state, settingsView: { ...current, ...partial } });
 };
 
 /** Read-modify-write the settings modal session - the SettingsModal owns it. */

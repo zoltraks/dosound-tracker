@@ -419,6 +419,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </select>
                   </div>
                   <div className="settings-row">
+                    <label htmlFor="settings-volume" className="settings-label">
+                      Volume
+                    </label>
+                    <input
+                      id="settings-volume"
+                      type="range"
+                      className="settings-range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={draft.sound.volume}
+                      onChange={(e) =>
+                        onDraftChange({
+                          ...draft,
+                          sound: {
+                            ...draft.sound,
+                            volume: Number(e.target.value),
+                          },
+                        })
+                      }
+                    />
+                    <span className="settings-value">{draft.sound.volume}%</span>
+                  </div>
+                  <div className="settings-row">
                     <label htmlFor="settings-mono" className="settings-label">
                       Mono
                     </label>
@@ -471,7 +495,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <div className="settings-row">
                     <label htmlFor="settings-stereo-one" className="settings-label">
-                      Stereo chip 1
+                      {songTwoChip ? 'Stereo chip 1' : 'Stereo chip'}
                     </label>
                     <select
                       id="settings-stereo-one"

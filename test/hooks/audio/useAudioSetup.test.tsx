@@ -252,4 +252,45 @@ describe('useAudioSetup', () => {
       expect(gain.gain.setTargetAtTime).toHaveBeenCalledWith(0.125, expect.any(Number), 0.05);
     }
   });
+
+  it('routes the bus through a master volume gain and ramps live changes', async () => {
+    const engine = makeEngine('internal');
+    YM2149Mock.mockReturnValue(engine);
+    const createGain = audioContextStub.createGain as ReturnType<typeof vi.fn>;
+    createGain.mockClear();
+
+    const { result, rerender } = renderHook(
+      ({ volume }: { volume: number }) =>
+        useAudioSetup(2_000_000, 'internal', undefined, 'YM', 1, 0, volume),
+      { initialProps: { volume: 0.5 } },
+    );
+
+    await waitFor(() => expect(result.current.ym2149).toBe(engine));
+
+    // Creation order: mixIn, dry L/R, bleed R/L, then the master gain.
+    const gainAt = (index: number) =>
+      createGain.mock.results[index]?.value as {
+        gain: {
+          setValueAtTime: ReturnType<typeof vi.fn>;
+          setTargetAtTime: ReturnType<typeof vi.fn>;
+        };
+        connect: ReturnType<typeof vi.fn>;
+      };
+    const masterGain = gainAt(5);
+    expect(masterGain.gain.setValueAtTime).toHaveBeenCalledWith(0.5, expect.any(Number));
+
+    const merger = (audioContextStub.createChannelMerger as ReturnType<typeof vi.fn>).mock
+      .results[0]?.value as { connect: ReturnType<typeof vi.fn> };
+    expect(merger.connect).toHaveBeenCalledWith(masterGain);
+    expect(masterGain.connect).toHaveBeenCalledWith(audioContextStub.destination);
+
+    rerender({ volume: 0.25 });
+    expect(masterGain.gain.setTargetAtTime).toHaveBeenCalledWith(0.25, expect.any(Number), 0.05);
+
+    // The diagnostic test tone feeds the same master gain, so volume 0
+    // silences it too.
+    act(() => result.current.playTestTone());
+    const toneGain = gainAt(6);
+    expect(toneGain.connect).toHaveBeenCalledWith(masterGain);
+  });
 });

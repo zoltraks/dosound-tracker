@@ -38,6 +38,7 @@ export class StorageKeys {
   static readonly PASTE_CONFIRM = 'dosound-tracker-paste-confirm' as const;
   static readonly MONO = 'dosound-tracker-mono' as const;
   static readonly CROSSTALK = 'dosound-tracker-crosstalk' as const;
+  static readonly VOLUME = 'dosound-tracker-volume' as const;
   static readonly VISIBLE_TRACKS = 'dosound-tracker-visible-tracks' as const;
 
   static readonly UI_STATE = 'dosound-tracker-ui-state' as const;

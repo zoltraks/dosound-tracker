@@ -20,9 +20,15 @@ export interface UseSettingsDialogResult {
  * persisted session snapshot when one exists (reload restore) and from the
  * committed settings otherwise, then replays the recorded view - pane
  * scroll and focused control - once the seeded render commits. Every
- * mutation patches the session snapshot directly, so focus and scroll
- * reporting never re-renders.
+ * mutation patches the session snapshot. The draft write is
+ * trailing-throttled so a slider drag never places synchronous storage
+ * I/O on the input event path that feeds the sequencer; a pending write
+ * is dropped when the modal closes because both close paths write the
+ * final session. Focus and scroll reporting patch immediately and never
+ * re-render.
  */
+
+const SETTINGS_DRAFT_WRITE_MS = 300;
 export function useSettingsDialog(
   isOpen: boolean,
   committedSettings: SettingsValues,
@@ -63,9 +69,23 @@ export function useSettingsDialog(
     patchSettingsView({ category });
   }, []);
 
+  // The draft's session write is trailing-throttled: a slider drag emits
+  // a mutation per input event, and a synchronous read-modify-write on
+  // that path starves the sequencer tick handler. The cleanup drops a
+  // pending write when the modal closes - both close paths write the
+  // authoritative session, so a late draft write could only clobber it.
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      patchSettingsView({ draft: settingsDraft });
+    }, SETTINGS_DRAFT_WRITE_MS);
+    return () => clearTimeout(timer);
+  }, [isOpen, settingsDraft]);
+
   const setSettingsDraft = useCallback((draft: SettingsValues) => {
     setDraftState(draft);
-    patchSettingsView({ draft });
   }, []);
 
   const setConfirmingReset = useCallback((confirming: boolean) => {

@@ -1,92 +1,138 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, fireEvent, cleanup } from '@testing-library/react';
+import { render, fireEvent, cleanup, act } from '@testing-library/react';
 import { HeaderPanel } from '../../../src/components/shell/HeaderPanel.tsx';
-import type { NavigationSection } from '../../../src/constants/navigation.ts';
-import type { Instrument } from '../../../src/synth/SoundDriver.ts';
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 type PanelProps = Parameters<typeof HeaderPanel>[0];
 
-const makeInstrument = (overrides: Partial<Instrument> = {}): Instrument => ({
-  id: '03',
-  name: 'bass',
-  volume: [0x0f],
-  shift: [0],
-  pitch: [0],
-  noise: [0],
-  mode: [0],
-  ...overrides,
-});
+const headerElement = (overrides: Partial<PanelProps> = {}) => (
+  <HeaderPanel
+    isDarkMode
+    onToggleTheme={vi.fn()}
+    title="song"
+    currentOctave={4}
+    onOctaveChange={vi.fn()}
+    onShowAbout={vi.fn()}
+    hasDownloads={false}
+    onShowDownloads={vi.fn()}
+    onToggleCommandPanelMobile={vi.fn()}
+    onShowSettings={vi.fn()}
+    volume={100}
+    onVolumeChange={vi.fn()}
+    {...overrides}
+  />
+);
 
-const renderHeader = (overrides: Partial<PanelProps> = {}) =>
-  render(
-    <HeaderPanel
-      isDarkMode
-      onToggleTheme={vi.fn()}
-      title="song"
-      currentOctave={4}
-      onOctaveChange={vi.fn()}
-      onShowAbout={vi.fn()}
-      activeSection={'octave' as NavigationSection}
-      setActiveSection={vi.fn()}
-      ym2149={null}
-      currentInstrument={makeInstrument()}
-      previewChannel={0}
-      hasDownloads={false}
-      onShowDownloads={vi.fn()}
-      onToggleCommandPanelMobile={vi.fn()}
-      onShowSettings={vi.fn()}
-      {...overrides}
-    />,
-  );
+const renderHeader = (overrides: Partial<PanelProps> = {}) => render(headerElement(overrides));
 
 const getOctaveSelection = (container: HTMLElement) =>
   container.querySelector('.octave-selection') as HTMLElement;
 
-describe('HeaderPanel octave selection', () => {
-  it('lets a Ctrl chord reach the window keydown listener', () => {
+const getOctaveButtons = (container: HTMLElement) =>
+  getOctaveSelection(container).querySelectorAll('.octave-button');
+
+describe('HeaderPanel octave row', () => {
+  it('renders eight buttons with the current octave marked', () => {
     const { container } = renderHeader();
-    const spy = vi.fn();
-    window.addEventListener('keydown', spy);
+    const buttons = getOctaveButtons(container);
     try {
-      fireEvent.keyDown(getOctaveSelection(container), { key: ' ', ctrlKey: true });
-      expect(spy).toHaveBeenCalledTimes(1);
+      expect(buttons).toHaveLength(8);
+      expect(buttons[4].classList.contains('active')).toBe(true);
+      expect(buttons[4].getAttribute('aria-pressed')).toBe('true');
+      expect(buttons[3].classList.contains('active')).toBe(false);
     } catch (error) {
-      console.log('chord propagation mismatch');
+      console.log('octave buttons mismatch');
       throw error;
-    } finally {
-      window.removeEventListener('keydown', spy);
     }
   });
 
-  it('keeps the local preview keys from reaching the window listener', () => {
+  it('keeps the row passive: no tabIndex and no section state', () => {
     const { container } = renderHeader();
-    const spy = vi.fn();
-    window.addEventListener('keydown', spy);
+    const selection = getOctaveSelection(container);
     try {
-      fireEvent.keyDown(getOctaveSelection(container), { key: ' ' });
-      expect(spy).not.toHaveBeenCalled();
+      expect(selection.getAttribute('tabindex')).toBeNull();
+      expect(selection.classList.contains('active')).toBe(false);
     } catch (error) {
-      console.log('space swallow mismatch');
+      console.log('octave row state mismatch');
       throw error;
-    } finally {
-      window.removeEventListener('keydown', spy);
     }
   });
 
-  it('lets a Shift+Space chord reach the window keydown listener', () => {
-    const { container } = renderHeader();
-    const spy = vi.fn();
-    window.addEventListener('keydown', spy);
+  it('reports a click and flashes the selected button briefly', () => {
+    vi.useFakeTimers();
+    const onOctaveChange = vi.fn();
+    const { container } = renderHeader({ onOctaveChange });
+    const buttons = getOctaveButtons(container);
+    fireEvent.click(buttons[5]);
     try {
-      fireEvent.keyDown(getOctaveSelection(container), { key: ' ', shiftKey: true });
-      expect(spy).toHaveBeenCalledTimes(1);
+      expect(onOctaveChange).toHaveBeenCalledWith(5);
+      expect(buttons[5].classList.contains('flash')).toBe(true);
     } catch (error) {
-      console.log('shift space propagation mismatch');
+      console.log('octave click mismatch');
       throw error;
-    } finally {
-      window.removeEventListener('keydown', spy);
+    }
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    try {
+      expect(buttons[5].classList.contains('flash')).toBe(false);
+    } catch (error) {
+      console.log('octave flash did not clear');
+      throw error;
+    }
+  });
+
+  it('flashes even when the clicked octave is already current', () => {
+    vi.useFakeTimers();
+    const onOctaveChange = vi.fn();
+    const { container } = renderHeader({ onOctaveChange });
+    const buttons = getOctaveButtons(container);
+    fireEvent.click(buttons[4]);
+    try {
+      expect(onOctaveChange).toHaveBeenCalledWith(4);
+      expect(buttons[4].classList.contains('flash')).toBe(true);
+    } catch (error) {
+      console.log('octave reselect flash mismatch');
+      throw error;
+    }
+  });
+
+  it('flashes the new current button when the octave changes from another source', () => {
+    const { container, rerender } = renderHeader();
+    rerender(headerElement({ currentOctave: 6 }));
+    const buttons = getOctaveButtons(container);
+    try {
+      expect(buttons[6].classList.contains('flash')).toBe(true);
+      expect(buttons[6].classList.contains('active')).toBe(true);
+    } catch (error) {
+      console.log('octave change flash mismatch');
+      throw error;
+    }
+  });
+
+  it('places the volume slider in the left cluster and reports changes', () => {
+    const onVolumeChange = vi.fn();
+    const { container } = renderHeader({ volume: 42, onVolumeChange });
+    const slider = container.querySelector(
+      '.header-volume input[type="range"]',
+    ) as HTMLInputElement;
+    try {
+      expect(slider.value).toBe('42');
+      const octave = getOctaveSelection(container);
+      const volume = slider.closest('.header-volume') as HTMLElement;
+      expect(volume.closest('.header-left')).toBeTruthy();
+      expect(
+        volume.compareDocumentPosition(octave) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      fireEvent.change(slider, { target: { value: '77' } });
+      expect(onVolumeChange).toHaveBeenCalledWith(77);
+    } catch (error) {
+      console.log('volume slider mismatch');
+      throw error;
     }
   });
 });

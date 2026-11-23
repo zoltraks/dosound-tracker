@@ -10,6 +10,7 @@ export const INFO_MODAL_TITLES = {
   instrumentOperationSummary: 'Instrument Operation',
   midiLoadError: 'MIDI Configuration Error',
   midiCopySummary: 'MIDI Monitor',
+  sequencerError: 'Playback Unavailable',
 } as const;
 
 export const CONFIRM_MODAL_TEXT = {

@@ -97,6 +97,48 @@ describe('keyboardShortcutUtils', () => {
     });
   });
 
+  it('matches the shift digit octave chords', () => {
+    expect(matchKeyboardShortcut('0', false, true, false)).toEqual({
+      shortcut: 'SHIFT+0',
+      preventDefault: true,
+    });
+    expect(matchKeyboardShortcut('1', false, true, false)).toEqual({
+      shortcut: 'SHIFT+1',
+      preventDefault: true,
+    });
+    expect(matchKeyboardShortcut('2', false, true, false)).toEqual({
+      shortcut: 'SHIFT+2',
+      preventDefault: true,
+    });
+    expect(matchKeyboardShortcut('3', false, true, false)).toEqual({
+      shortcut: 'SHIFT+3',
+      preventDefault: true,
+    });
+    expect(matchKeyboardShortcut('4', false, true, false)).toEqual({
+      shortcut: 'SHIFT+4',
+      preventDefault: true,
+    });
+    expect(matchKeyboardShortcut('5', false, true, false)).toEqual({
+      shortcut: 'SHIFT+5',
+      preventDefault: true,
+    });
+    expect(matchKeyboardShortcut('6', false, true, false)).toEqual({
+      shortcut: 'SHIFT+6',
+      preventDefault: true,
+    });
+    expect(matchKeyboardShortcut('7', false, true, false)).toEqual({
+      shortcut: 'SHIFT+7',
+      preventDefault: true,
+    });
+  });
+
+  it('does not match octave digits outside the range or with extra modifiers', () => {
+    expect(matchKeyboardShortcut('8', false, true, false)).toBeNull();
+    expect(matchKeyboardShortcut('9', false, true, false)).toBeNull();
+    expect(matchKeyboardShortcut('3', true, true, false)).toBeNull();
+    expect(matchKeyboardShortcut('3', false, true, true)).toBeNull();
+  });
+
   it('matches the shift page chords', () => {
     expect(matchKeyboardShortcut('PAGEUP', false, true, false)).toEqual({
       shortcut: 'SHIFT+PAGEUP',

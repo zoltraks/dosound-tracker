@@ -32,6 +32,7 @@ export const buildSettingsYaml = (settings: SettingsValues): string => {
         engine: settings.sound.engine,
         mono: settings.sound.mono,
         crosstalk: settings.sound.crosstalk,
+        volume: settings.sound.volume,
       },
     },
   };

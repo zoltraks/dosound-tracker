@@ -94,7 +94,7 @@ describe('SettingsModal', () => {
         pasteTrackMode: 'overwriteAll',
         confirmPaste: false,
       },
-      sound: { engine: 'internal', mono: false, crosstalk: 0 },
+      sound: { engine: 'internal', mono: false, crosstalk: 0, volume: 100 },
     };
     const onDraftChange = vi.fn();
     const onConfirmingResetChange = vi.fn();
@@ -483,10 +483,59 @@ describe('SettingsModal', () => {
     try {
       expect(screen.getByLabelText('Mono')).toBeTruthy();
       expect(screen.getByLabelText('Crosstalk')).toBeTruthy();
-      expect(screen.getByLabelText('Stereo chip 1')).toBeTruthy();
+      expect(screen.getByLabelText('Stereo chip')).toBeTruthy();
+      expect(screen.queryByLabelText('Stereo chip 1')).toBeNull();
       expect(screen.queryByLabelText('Stereo chip 2')).toBeNull();
     } catch (error) {
       console.log('sound pane missing stereo controls');
+      throw error;
+    }
+  });
+
+  it('labels the first stereo chip "Stereo chip 1" for two-chip songs', () => {
+    renderModal({ category: 'sound', songTwoChip: true });
+    try {
+      expect(screen.getByLabelText('Stereo chip 1')).toBeTruthy();
+      expect(screen.queryByLabelText('Stereo chip')).toBeNull();
+    } catch (error) {
+      console.log('two-chip stereo label mismatch');
+      throw error;
+    }
+  });
+
+  it('renders the volume slider after the sound engine with a percent value', () => {
+    renderModal({
+      category: 'sound',
+      draft: { ...DEFAULT_SETTINGS, sound: { ...DEFAULT_SETTINGS.sound, volume: 65 } },
+    });
+    try {
+      const engine = screen.getByLabelText('Sound engine');
+      const volume = screen.getByLabelText('Volume') as HTMLInputElement;
+      const mono = screen.getByLabelText('Mono');
+      expect(volume.type).toBe('range');
+      expect(volume.value).toBe('65');
+      expect(screen.getByText('65%')).toBeTruthy();
+      expect(
+        engine.compareDocumentPosition(volume) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(volume.compareDocumentPosition(mono) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } catch (error) {
+      console.log('volume slider missing or misplaced');
+      throw error;
+    }
+  });
+
+  it('edits the volume slider through onDraftChange', () => {
+    const onDraftChange = vi.fn();
+    renderModal({ category: 'sound', onDraftChange });
+    fireEvent.change(screen.getByLabelText('Volume'), { target: { value: '40' } });
+    try {
+      expect(onDraftChange).toHaveBeenCalledWith({
+        ...DEFAULT_SETTINGS,
+        sound: { ...DEFAULT_SETTINGS.sound, volume: 40 },
+      });
+    } catch (error) {
+      console.log('volume edit mismatch', onDraftChange.mock.calls);
       throw error;
     }
   });
@@ -526,6 +575,7 @@ describe('SettingsModal', () => {
     renderModal({
       category: 'sound',
       songStereo: { one: 'ABC' },
+      songTwoChip: true,
       secondChipVisible: true,
       onSongStereoChange,
     });
@@ -545,6 +595,7 @@ describe('SettingsModal', () => {
     renderModal({
       category: 'sound',
       songStereo: { one: 'L', two: 'R' },
+      songTwoChip: true,
       secondChipVisible: true,
       onSongStereoChange,
     });

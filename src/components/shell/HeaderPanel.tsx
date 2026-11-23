@@ -1,15 +1,8 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-import React, { useRef, useEffect } from 'react';
-import type { NavigationSection } from '../../constants/navigation.ts';
-import { KEYBOARD_TO_NOTE, MIN_OCTAVE, MAX_OCTAVE } from '../../constants/music.ts';
-import type { SoundEngine } from '../../synth/soundEngine.ts';
-import type { Instrument } from '../../synth/SoundDriver.ts';
-import { DEFAULT_SONG_FRAME } from '../../constants/song.ts';
+import React, { useRef, useEffect, useState } from 'react';
 import LogoDark from '../../assets/svg/logo-dark.svg';
 import LogoLight from '../../assets/svg/logo-light.svg';
-import { usePreviewEnvelope } from '../../hooks/playback/usePreviewEnvelope.ts';
-import { parseBaseKey } from '../../utils/song/songFormat.ts';
-import { isModifierChord } from '../../utils/keyboard/keyboardShortcutUtils.ts';
+
+const OCTAVE_FLASH_MS = 600;
 
 interface HeaderPanelProps {
   isDarkMode: boolean;
@@ -18,24 +11,12 @@ interface HeaderPanelProps {
   currentOctave: number;
   onOctaveChange: (octave: number) => void;
   onShowAbout: () => void;
-  activeSection: NavigationSection;
-  setActiveSection: (section: NavigationSection) => void;
-  ym2149: SoundEngine | null;
-  ym2149ForChannel?: (channel: number) => SoundEngine | null;
-  currentInstrument: Instrument;
-  previewChannel: number;
-  tickIntervalMs?: number;
   hasDownloads: boolean;
   onShowDownloads: () => void;
-  onPreviewMidiNoteOn?: (
-    ymChannel: number,
-    instrument: Instrument,
-    note: string,
-    octave: number,
-  ) => void;
-  onPreviewMidiNoteOff?: (ymChannel: number) => void;
   onToggleCommandPanelMobile: () => void;
   onShowSettings: () => void;
+  volume: number;
+  onVolumeChange: (volume: number) => void;
 }
 
 export const HeaderPanel: React.FC<HeaderPanelProps> = ({
@@ -45,22 +26,16 @@ export const HeaderPanel: React.FC<HeaderPanelProps> = ({
   currentOctave,
   onOctaveChange,
   onShowAbout,
-  activeSection,
-  setActiveSection,
-  ym2149,
-  ym2149ForChannel,
-  currentInstrument,
-  previewChannel,
-  tickIntervalMs = 1000 / DEFAULT_SONG_FRAME,
   hasDownloads,
   onShowDownloads,
-  onPreviewMidiNoteOn,
-  onPreviewMidiNoteOff,
   onToggleCommandPanelMobile,
   onShowSettings,
+  volume,
+  onVolumeChange,
 }) => {
-  const octaveRef = useRef<HTMLDivElement | null>(null);
-  const isOctaveActive = activeSection === 'octave';
+  const [flashOctave, setFlashOctave] = useState<number | null>(null);
+  const lastOctaveRef = useRef(currentOctave);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleTitleClick = () => {
     if (typeof window !== 'undefined') {
@@ -68,118 +43,27 @@ export const HeaderPanel: React.FC<HeaderPanelProps> = ({
     }
   };
 
-  const preview = usePreviewEnvelope({ ym2149, ym2149ForChannel });
-
-  const stopPreview = () => {
-    preview.stop();
-
-    if (onPreviewMidiNoteOff) {
-      onPreviewMidiNoteOff(previewChannel);
+  const flashOctaveButton = (octave: number) => {
+    setFlashOctave(octave);
+    if (flashTimerRef.current !== null) {
+      clearTimeout(flashTimerRef.current);
     }
-  };
-
-  const playPreviewNote = (note: string, octave: number) => {
-    if (!ym2149) return;
-
-    const channel = previewChannel;
-
-    preview.start('octave', {
-      channel,
-      instrument: currentInstrument,
-      noteData: { note, octave },
-      tickIntervalMs,
-      honorSustain: false,
-    });
-
-    if (onPreviewMidiNoteOn) {
-      onPreviewMidiNoteOn(channel, currentInstrument, note, octave);
-    }
-  };
-
-  const baseKeyData = parseBaseKey(currentInstrument.base || 'C-4');
-
-  const handleOctaveKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!isOctaveActive) {
-      return;
-    }
-
-    const rawKey = event.key;
-    const keyUpper = rawKey.toUpperCase();
-
-    if (isModifierChord(event)) {
-      return;
-    }
-
-    // Space: preview instrument base note at its own base octave (like PianoKeyboard)
-    if (rawKey === ' ' && !event.shiftKey) {
-      if (baseKeyData) {
-        event.preventDefault();
-        event.stopPropagation();
-        playPreviewNote(baseKeyData.note, baseKeyData.octave);
-      }
-      return;
-    }
-
-    // Computer keyboard piano layout (Z-M, Q-P, etc.)
-    if (KEYBOARD_TO_NOTE[keyUpper]) {
-      event.preventDefault();
-      event.stopPropagation();
-      const { note, octaveOffset } = KEYBOARD_TO_NOTE[keyUpper];
-      const finalOctave = Math.max(MIN_OCTAVE, Math.min(MAX_OCTAVE, currentOctave + octaveOffset));
-      playPreviewNote(note, finalOctave);
-      return;
-    }
-
-    const key = rawKey;
-
-    if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown') {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-
-    let nextOctave: number;
-
-    if (key === 'ArrowLeft' || key === 'ArrowDown') {
-      nextOctave = Math.max(0, currentOctave - 1);
-    } else if (key === 'ArrowRight' || key === 'ArrowUp') {
-      nextOctave = Math.min(7, currentOctave + 1);
-    } else {
-      return;
-    }
-
-    if (nextOctave !== currentOctave) {
-      onOctaveChange(nextOctave);
-    }
-  };
-
-  const handleOctaveKeyUp = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!isOctaveActive) {
-      return;
-    }
-
-    const rawKey = event.key;
-    const keyUpper = rawKey.toUpperCase();
-
-    if (rawKey === ' ' || KEYBOARD_TO_NOTE[keyUpper]) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (preview.hasState()) {
-        stopPreview();
-      }
-    }
+    flashTimerRef.current = setTimeout(() => setFlashOctave(null), OCTAVE_FLASH_MS);
   };
 
   useEffect(() => {
-    if (isOctaveActive && octaveRef.current) {
-      octaveRef.current.focus();
+    // A previous-value ref, not a mount flag: a StrictMode remount sees the same
+    // value and stays dark, while a real change flashes the selected button.
+    if (lastOctaveRef.current !== currentOctave) {
+      lastOctaveRef.current = currentOctave;
+      flashOctaveButton(currentOctave);
     }
-    // Stop only a preview that actually started - an unconditional stop on
-    // mount or a section flip reached the channel volume register through
-    // handleHardStopLivePreview even with nothing playing.
-    if (!isOctaveActive && preview.hasState()) {
-      stopPreview();
-    }
-  }, [isOctaveActive]);
+    return () => {
+      if (flashTimerRef.current !== null) {
+        clearTimeout(flashTimerRef.current);
+      }
+    };
+  }, [currentOctave]);
 
   return (
     <>
@@ -208,6 +92,20 @@ export const HeaderPanel: React.FC<HeaderPanelProps> = ({
           <h1 className="application-name" onClick={handleTitleClick}>
             DOSOUND Tracker
           </h1>
+          <div className="header-volume">
+            <input
+              type="range"
+              className="header-volume-slider"
+              min={0}
+              max={100}
+              step={1}
+              value={volume}
+              onChange={(e) => onVolumeChange(Number(e.target.value))}
+              aria-label="Volume"
+              title="Volume"
+              tabIndex={-1}
+            />
+          </div>
         </div>
 
         <div className="header-center">
@@ -222,30 +120,19 @@ export const HeaderPanel: React.FC<HeaderPanelProps> = ({
               title="Show available downloads"
               aria-label="Show available downloads"
             >
-              ⏬
+              <span className="theme-toggle-glyph">⏬</span>
             </button>
           )}
-          <div
-            ref={octaveRef}
-            className={`octave-selection ${isOctaveActive ? 'active' : ''}`}
-            role="group"
-            aria-label="Octave selection"
-            tabIndex={0}
-            onKeyDown={handleOctaveKeyDown}
-            onKeyUp={handleOctaveKeyUp}
-            onClick={() => setActiveSection('octave')}
-          >
+          <div className="octave-selection" role="group" aria-label="Octave selection">
             {Array.from({ length: 8 }, (_, i) => (
               <button
                 key={i}
-                className={`octave-button ${currentOctave === i ? 'active' : ''}`}
+                className={`octave-button ${currentOctave === i ? 'active' : ''} ${flashOctave === i ? 'flash' : ''}`}
                 aria-label={`Octave ${i}`}
                 aria-pressed={currentOctave === i}
                 onClick={() => {
+                  flashOctaveButton(i);
                   onOctaveChange(i);
-                  if (octaveRef.current) {
-                    octaveRef.current.focus();
-                  }
                 }}
               >
                 {i}
@@ -259,7 +146,7 @@ export const HeaderPanel: React.FC<HeaderPanelProps> = ({
             title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            {isDarkMode ? '☀️' : '🌑'}
+            <span className="theme-toggle-glyph">{isDarkMode ? '☀️' : '🌑'}</span>
           </button>
           <button
             className="theme-toggle"
@@ -267,7 +154,7 @@ export const HeaderPanel: React.FC<HeaderPanelProps> = ({
             title="Settings"
             aria-label="Settings"
           >
-            ⚙️
+            <span className="theme-toggle-glyph">⚙️</span>
           </button>
         </div>
       </header>

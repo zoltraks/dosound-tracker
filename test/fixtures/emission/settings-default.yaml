@@ -15,3 +15,4 @@ settings:
     engine: internal
     mono: false
     crosstalk: 0
+    volume: 100

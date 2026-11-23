@@ -180,4 +180,30 @@ describe('useSequencer', () => {
       throw error;
     }
   });
+
+  it('surfaces a sequencer error when audioWorklet is unavailable', () => {
+    const insecureContext = { destination: {} } as unknown as AudioContext;
+    const { result } = renderHook(() => useSequencer(64, 50, insecureContext));
+
+    expect(nodes.length).toBe(0);
+    expect(result.current.sequencerError).toContain('secure context');
+
+    act(() => {
+      result.current.setSequencerError('');
+    });
+    expect(result.current.sequencerError).toBe('');
+  });
+
+  it('surfaces a sequencer error when the worklet module fails to load', async () => {
+    const failingContext = {
+      audioWorklet: { addModule: vi.fn(async () => Promise.reject(new Error('boom'))) },
+      destination: {},
+    } as unknown as AudioContext;
+    const { result } = renderHook(() => useSequencer(64, 50, failingContext));
+
+    await waitFor(() => {
+      expect(result.current.sequencerError).toContain('failed to initialize');
+    });
+    expect(nodes.length).toBe(0);
+  });
 });
