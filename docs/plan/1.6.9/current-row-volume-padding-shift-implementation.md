@@ -5,8 +5,8 @@
 | Field         | Value                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------- |
 | Intent        | Remove the stale volume-cell padding compensation so the nibble stays aligned on all rows |
-| Key decisions | Delete `.track-panel.active .track-line.current .volume-data`; base padding applies        |
-| Open risks    | none                                                                                       |
+| Key decisions | Delete `.track-panel.active .track-line.current .volume-data`; base padding applies       |
+| Open risks    | none                                                                                      |
 
 This implementation plan is based on the change request at `docs/change/1.6.9/current-row-volume-padding-shift.md`.
 

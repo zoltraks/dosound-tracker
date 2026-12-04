@@ -60,6 +60,21 @@ test('undoes and redoes a note entry', async ({ page }) => {
   await expect(cell).toHaveText(/^C-\d/);
 });
 
+test('keeps track editing focus after an EQ mute click', async ({ page }) => {
+  await gotoApp(page);
+  const trackPanel = page.locator('.track-panel.track-a');
+  const cell = trackPanel.locator('.track-line .note-text').nth(1);
+  const firstMuteBar = page.locator('.eq-panel .volume-bar').first();
+  await expect(cell).toHaveText('---');
+  await cell.click();
+  await expect(trackPanel).toBeFocused();
+  await firstMuteBar.click();
+  await expect(firstMuteBar).toHaveClass(/muted/);
+  await expect(trackPanel).toBeFocused();
+  await page.keyboard.press('z');
+  await expect(cell).toHaveText(/^C-\d 00$/);
+});
+
 test('creates an instrument, edits the envelope, and previews', async ({ page }) => {
   await gotoApp(page);
   const instrumentNumbers = page.locator('.instrument-item .instrument-number');

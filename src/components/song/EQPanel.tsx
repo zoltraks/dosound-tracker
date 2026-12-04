@@ -68,6 +68,7 @@ export const EQPanel: React.FC<EQPanelProps> = ({
                 className={`volume-bar ${channelMutes[index] ? 'muted' : ''}`}
                 role="button"
                 aria-label={`${channelMutes[index] ? 'Unmute' : 'Mute'} channel ${String.fromCharCode(65 + index)}`}
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={() => onToggleChannelMute(index)}
               >
                 <div

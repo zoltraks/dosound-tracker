@@ -330,6 +330,8 @@ Clicking inside the command panel activates the `commands` section, except for b
 
 Clicking an instrument in the instrument list selects it and activates `instrumentList`, except while a track section is active - then the selection applies but the track keeps the section and DOM focus, so note entry continues uninterrupted.
 
+Clicking an EQ channel bar toggles the channel mute without activating a navigation section. The mouse press does not take DOM focus, so while a track section is active the track panel keeps focus and note entry continues uninterrupted.
+
 ## Edit History
 
 The application keeps a bounded undo/redo history over the composition data: pattern steps, instrument parameters, playlist lines, and song information fields. The model is snapshot-based, not command-based - see `src/utils/song/editHistory.ts` for the stack logic and `src/hooks/song/useDataManagement.ts` for the recording boundary.

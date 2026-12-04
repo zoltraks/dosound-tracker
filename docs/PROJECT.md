@@ -133,6 +133,8 @@ The system must support keyboard input for:
 - Base octave selection (Shift+0..Shift+7) while a track or the piano section is active.
 - File operations (Ctrl+N new song, Ctrl+O load song, Ctrl+S save song, Ctrl+I new instrument).
 
+When a track section is active for editing, clicking an EQ channel mute bar must preserve the track panel's DOM focus so keyboard note entry continues without requiring the user to refocus the track.
+
 **F-11: MIDI Support**
 
 The system must support MIDI input for live recording and instrument control, including device selection and velocity sensitivity.

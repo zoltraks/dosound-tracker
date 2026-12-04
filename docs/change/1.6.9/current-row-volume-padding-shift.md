@@ -4,11 +4,11 @@
 
 ## Summary
 
-| Field         | Value                                                                                              |
-| ------------- | -------------------------------------------------------------------------------------------------- |
-| Intent        | Keep the volume nibble at the same horizontal position on the edited row as on every other row     |
-| Key decisions | Delete the 1.5.5-era padding swap; row geometry is now color-only so no cell needs compensation    |
-| Open risks    | none                                                                                               |
+| Field         | Value                                                                                           |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| Intent        | Keep the volume nibble at the same horizontal position on the edited row as on every other row  |
+| Key decisions | Delete the 1.5.5-era padding swap; row geometry is now color-only so no cell needs compensation |
+| Open risks    | none                                                                                            |
 
 ## Description
 

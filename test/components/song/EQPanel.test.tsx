@@ -114,7 +114,7 @@ describe('EQPanel', () => {
     expect(fillHeights(container)).toEqual(['80%', '0%', `${(7 / 15) * 100}%`, '0%', '0%', '0%']);
   });
 
-  it('toggles the channel mute on click', () => {
+  it('prevents the bar mousedown while still toggling the channel mute on click', () => {
     vi.useFakeTimers();
     const onToggleChannelMute = vi.fn();
     const { container } = render(
@@ -125,7 +125,9 @@ describe('EQPanel', () => {
         onToggleChannelMute={onToggleChannelMute}
       />,
     );
-    fireEvent.click(container.querySelectorAll('.volume-bar')[1]);
+    const bar = container.querySelectorAll('.volume-bar')[1] as HTMLElement;
+    expect(fireEvent.mouseDown(bar)).toBe(false);
+    fireEvent.click(bar);
     expect(onToggleChannelMute).toHaveBeenCalledWith(1);
   });
 });

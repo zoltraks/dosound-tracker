@@ -450,8 +450,9 @@ Application supports several export formats. Each format can target the full son
 
 **Channel Muting and EQ:**
 
-- Three channel mute buttons (A, B, C) in the EQ panel
-- Click volume bar to toggle mute
+- Channel mute buttons (A-C, or A-F when two chips are enabled) in the EQ panel
+- Click a volume bar to toggle mute
+- Clicking a volume bar while editing a track keeps the track focused, so keyboard note entry continues immediately
 - Real-time volume level display (0-15) per channel
 - Mute state persists to localStorage
 
